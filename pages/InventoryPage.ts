@@ -11,6 +11,7 @@ export class InventoryPage {
   readonly cartBadge: Locator;
   readonly addToCartButtons: Locator;
   readonly removeFromCartButtons: Locator;
+  readonly cartLink: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -21,6 +22,7 @@ export class InventoryPage {
     this.cartBadge = page.locator('[data-test="shopping-cart-badge"]');
     this.addToCartButtons = page.locator('[data-test^="add-to-cart-"]');
     this.removeFromCartButtons = page.locator('[data-test^="remove-"]');
+    this.cartLink = page.locator('[data-test="shopping-cart-link"]');
   }
 
   async sortBy(option: SortOption) {
@@ -37,11 +39,14 @@ export class InventoryPage {
   }
 
   async addProductToCart(index: number) {
-    await this.addToCartButtons.nth(index).click();
+    // Scoped to the item container (not addToCartButtons directly): once an item
+    // is added, its button's data-test flips to "remove-*", shrinking the
+    // add-to-cart set and shifting the indices of any items after it.
+    await this.productItems.nth(index).locator('button').click();
   }
 
   async removeProductFromCart(index: number) {
-    await this.removeFromCartButtons.nth(index).click();
+    await this.productItems.nth(index).locator('button').click();
   }
 
   async getCartBadgeCount(): Promise<number> {
@@ -50,5 +55,10 @@ export class InventoryPage {
     }
     const text = await this.cartBadge.textContent();
     return text ? parseInt(text, 10) : 0;
+  }
+
+  async goToCart() {
+    await this.cartLink.click();
+    await this.page.waitForURL(/cart\.html/);
   }
 }

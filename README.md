@@ -1,19 +1,19 @@
 # E2E Test Automation Framework — Sauce Demo
 
-![Playwright Tests](https://github.com/YaelZ-dev/qa-portfolio-e2e/actions/workflows/playwright.yml/badge.svg)
+![Tests](https://github.com/YaelZ-dev/qa-portfolio-e2e/actions/workflows/playwright.yml/badge.svg)
 
-End-to-end test automation framework for the [Sauce Demo](https://www.saucedemo.com) e-commerce app, built with **Playwright + TypeScript**. Ten scenarios run across Chromium, Firefox and WebKit — **30 executions per run** — in GitHub Actions on every push.
+End-to-end test automation framework for the [Sauce Demo](https://www.saucedemo.com) e-commerce app. The primary suite is built with **pytest + Playwright (Python)**; the same ten scenarios are **also implemented in Playwright + TypeScript** (see [below](#also-implemented-in-typescript)). Every scenario runs across Chromium, Firefox and WebKit — **30 executions per run** — in GitHub Actions on every push.
 
-📊 **[View the live test report](https://YaelZ-dev.github.io/qa-portfolio-e2e/)** — published automatically to GitHub Pages after every run on `main`, including failed runs, so results are always inspectable.
+📊 **[View the live test report](https://yaelz-dev.github.io/qa-portfolio-e2e/python/)** — published automatically to GitHub Pages after every run on `main`, including failed runs, so results are always inspectable.
 
 ## What this project demonstrates
 
-- **Page Object Model** — locators and page actions live in dedicated page classes (`pages/`); specs read as scenarios, not selector code. UI changes are fixed in one place.
-- **Custom auth fixture** — `loggedInPage` extends Playwright's `test` to hand each test an already-authenticated session, keeping the suite fast and DRY.
-- **Centralized test data** — credentials, checkout data and expected error strings live in `utils/testData.ts`; no hardcoded strings in specs.
+- **Page Object Model** — locators and page actions live in dedicated page classes (`python/pages/`); tests read as scenarios, not selector code. UI changes are fixed in one place.
+- **Fixture-based auth** — a `logged_in_page` fixture in `conftest.py` hands each test an already-authenticated session simply by naming it as a parameter. Pytest resolves it through fixture injection, so there's no per-test setup boilerplate.
+- **Centralized test data** — credentials, checkout data and expected error strings live in `python/utils/test_data.py`; no hardcoded strings in tests.
 - **Grounded locator strategy** — locators target the app's `data-test` hooks, verified against the real DOM. Add/remove buttons are matched by prefix (`[data-test^="add-to-cart-"]`) scoped inside stable product containers, because product names don't slugify predictably.
-- **Cross-browser CI** — Chromium, Firefox and WebKit on every push, with retries enabled in CI only (`retries: process.env.CI ? 2 : 0`), traces captured on first retry, and screenshots on failure.
-- **Fully parallel and isolated** — `fullyParallel: true`; every test owns its state and can run in any order.
+- **Cross-browser CI** — Chromium, Firefox and WebKit on every push. Failure retries are enabled **in CI only** (`--reruns 2`, passed in the workflow) so that flakiness stays visible while developing locally; traces are retained on failure and screenshots captured on failure.
+- **Isolated tests, serial by design** — each test receives a fresh browser page via function-scoped fixtures and owns its own state, so tests can run in any order. Parallel execution (`pytest-xdist`) was deliberately skipped: for a 30-execution suite the runtime saving is marginal, and parallelism can mask test-isolation bugs.
 
 ## Test coverage
 
@@ -25,48 +25,35 @@ End-to-end test automation framework for the [Sauce Demo](https://www.saucedemo.
 
 ## Notable bug caught by this suite
 
-The original `addProductToCart(index)` clicked the *n*-th element of the flat `[data-test^="add-to-cart-"]` locator set. But when an item is added, its button's `data-test` flips to `remove-*` — so the set **shrinks by one on every add**, and successive index-based clicks silently added the *wrong* products. A test that merely counted cart items would have passed. The bug surfaced because the checkout test asserts on actual product **names and prices** and recomputes the expected total itself. The fix scopes each click inside `productItems.nth(index)` — a stable set of six regardless of cart state — and it retroactively corrected a latent bug in an earlier badge-count test that had been passing for the wrong reason.
+The original `add_product_to_cart(index)` clicked the *n*-th element of the flat `[data-test^="add-to-cart-"]` locator set. But when an item is added, its button's `data-test` flips to `remove-*` — so the set **shrinks by one on every add**, and successive index-based clicks silently added the *wrong* products. A test that merely counted cart items would have passed. The bug surfaced because the checkout test asserts on actual product **names and prices** and independently recomputes the expected total. The fix scopes each click inside `product_items.nth(index)` — a stable set of six regardless of cart state — and it retroactively corrected a latent bug in an earlier badge-count test that had been passing for the wrong reason.
 
-**Takeaway:** counting elements verifies almost nothing; asserting on identity and independently computed values is what catches real bugs — including bugs in the test framework itself.
+**Takeaway:** counting elements verifies almost nothing; asserting on identity and independently computed values is what catches real bugs — including bugs in the test suite itself.
 
 ## Project structure
 
 ```
+python/                   # primary suite — pytest + Playwright
 ├── tests/
-│   ├── auth/          # login/logout specs
-│   ├── inventory/     # product list, sorting, cart badge specs
-│   └── checkout/      # cart + checkout flow specs
-├── pages/             # Page Object Model classes
-├── fixtures/          # custom fixtures (loggedInPage)
-├── utils/             # centralized test data
-├── playwright.config.ts
-└── .github/workflows/ # CI: test + deploy report to Pages
+│   ├── auth/             # login specs
+│   ├── inventory/        # product list, sorting, cart badge specs
+│   └── checkout/         # cart + checkout flow specs
+├── pages/                # Page Object Model classes
+├── utils/                # centralized test data
+├── conftest.py           # fixtures (page setup, logged_in_page)
+├── pytest.ini            # base URL, browser matrix, report, screenshots
+└── requirements.txt      # pinned dependencies
+
+tests/ · pages/ · fixtures/ · utils/ · playwright.config.ts
+                          # TypeScript suite, at the repo root (see below)
+
+.github/workflows/        # CI: run both suites + deploy both reports to Pages
 ```
 
 ## How to run
 
 ```bash
 git clone https://github.com/YaelZ-dev/qa-portfolio-e2e.git
-cd qa-portfolio-e2e
-npm ci
-npx playwright install
-npx playwright test
-```
-
-Useful variants:
-
-```bash
-npx playwright test tests/auth     # one suite
-npx playwright test --ui           # interactive UI mode
-npx playwright show-report         # open the local HTML report
-```
-
-### Python (pytest) port
-
-An in-progress pytest + pytest-playwright port of this suite lives in [`python/`](python/).
-
-```bash
-cd python
+cd qa-portfolio-e2e/python
 pip install -r requirements.txt
 playwright install
 pytest
@@ -75,12 +62,27 @@ pytest
 Useful variants:
 
 ```bash
-pytest tests/auth      # one suite
-pytest --reruns 2      # retry failures (what CI runs)
+pytest tests/auth          # one suite
+pytest --browser chromium  # a single browser
+pytest --headed            # watch the browser run
+pytest --reruns 2          # retry failures (what CI runs)
 ```
 
-The HTML report lands at `python/report.html` after each run. On pushes to `main`, CI publishes it alongside the TypeScript report at **[/python/](https://YaelZ-dev.github.io/qa-portfolio-e2e/python/)**.
+The HTML report lands at `python/report.html` after each run.
+
+## Also implemented in TypeScript
+
+The same ten scenarios are implemented in **Playwright + TypeScript** at the repo root, demonstrating the same patterns (Page Object Model, custom auth fixture, grounded locators, cross-browser CI) across both ecosystems.
+
+📊 [View the live TypeScript test report](https://yaelz-dev.github.io/qa-portfolio-e2e/)
+
+```bash
+cd qa-portfolio-e2e
+npm ci
+npx playwright install
+npx playwright test
+```
 
 ## Tech
 
-Playwright · TypeScript · GitHub Actions · GitHub Pages
+Python · pytest · pytest-playwright · Playwright · TypeScript · GitHub Actions · GitHub Pages

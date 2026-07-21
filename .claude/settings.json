@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m pytest tests/auth/test_login.py -v)",
+      "Bash(python -m py_compile \"python/pages/inventory_page.py\")",
+      "Bash(python -m py_compile \"python/conftest.py\")",
+      "Bash(python -m pytest tests/inventory/test_inventory.py -v)",
+      "Bash(python -m py_compile \"python/pages/cart_page.py\")",
+      "Bash(python -m pytest tests/checkout/test_checkout.py -v)",
+      "Bash(python -m pytest --help)",
+      "Bash(python -m pip show pytest-html pytest-xdist pytest-rerunfailures)",
+      "Bash(python -m playwright install --dry-run)",
+      "Read(//c/Users/User/AppData/Local/ms-playwright/**)",
+      "Bash(python -m pip install pytest-html pytest-rerunfailures)",
+      "Bash(python -m pip show pytest pytest-playwright playwright pytest-html pytest-rerunfailures pytest-base-url)",
+      "Bash(python -m pytest tests/auth/test_login.py --browser chromium -p no:cacheprovider -v -o addopts=\"--browser chromium --screenshot=only-on-failure --tracing=retain-on-failure --html=report.html --self-contained-html\" --reruns 2)",
+      "Bash(python -m pytest tests/auth/test_login.py --reruns 2 -v)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git push *)",
+      "Bash(git remote *)",
+      "Bash(git fetch *)",
+      "Bash(git branch *)",
+      "Bash(python -c \"import yaml, sys; yaml.safe_load\\(open\\('.github/workflows/playwright.yml'\\)\\); print\\('YAML OK'\\)\")",
+      "Bash(python -m pip install --quiet pyyaml)",
+      "Bash(python -c \"import yaml; yaml.safe_load\\(open\\('.github/workflows/playwright.yml'\\)\\); print\\('YAML OK'\\)\")"
+    ]
+  }
+}

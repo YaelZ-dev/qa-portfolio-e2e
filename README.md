@@ -79,7 +79,7 @@ pytest tests/auth      # one suite
 pytest --reruns 2      # retry failures (what CI runs)
 ```
 
-The HTML report lands at `python/report.html` after each run.
+The HTML report lands at `python/report.html` after each run. On pushes to `main`, CI publishes it alongside the TypeScript report at **[/python/](https://YaelZ-dev.github.io/qa-portfolio-e2e/python/)**.
 
 ## Tech
 

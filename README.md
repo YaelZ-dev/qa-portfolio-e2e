@@ -61,6 +61,26 @@ npx playwright test --ui           # interactive UI mode
 npx playwright show-report         # open the local HTML report
 ```
 
+### Python (pytest) port
+
+An in-progress pytest + pytest-playwright port of this suite lives in [`python/`](python/).
+
+```bash
+cd python
+pip install -r requirements.txt
+playwright install
+pytest
+```
+
+Useful variants:
+
+```bash
+pytest tests/auth      # one suite
+pytest --reruns 2      # retry failures (what CI runs)
+```
+
+The HTML report lands at `python/report.html` after each run.
+
 ## Tech
 
 Playwright · TypeScript · GitHub Actions · GitHub Pages

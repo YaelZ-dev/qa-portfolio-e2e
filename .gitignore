@@ -6,3 +6,10 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Python / pytest-playwright
+__pycache__/
+*.pyc
+python/report.html
+python/test-results/
+python/.pytest_cache/
